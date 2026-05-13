@@ -4,8 +4,8 @@
 
 1. What problem does MindCare NLP solve?
 2. Why is the chatbot not allowed to diagnose?
-3. Why did you use Firebase Auth?
-4. Why did you use MongoDB Atlas?
+3. Why did you remove login for final submission?
+4. Why did you use local storage for the demo?
 5. What is the role of Vercel?
 
 ## NLP
@@ -36,6 +36,6 @@
 
 1. What environment variables are needed?
 2. Why should `.env.local` not be uploaded to GitHub?
-3. How do Firebase authorized domains affect login?
-4. What happens if `MONGODB_URI` is missing?
+3. Why does the final version not need Firebase environment variables?
+4. What happens if local storage is cleared?
 5. How do you test the app after deployment?

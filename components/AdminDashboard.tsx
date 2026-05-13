@@ -2,21 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, BarChart3, CheckCircle2, MessageSquare, RefreshCw, Users } from "lucide-react";
-import { useAuth } from "@/components/AuthProvider";
-import { apiFetch } from "@/lib/client-api";
-import type { AppUser, ChatMessage, ChatSession, Feedback, RiskLevel, UserRole, UserStatus } from "@/types/models";
-
-type Analytics = {
-  counts: { users: number; sessions: number; messages: number; feedback: number };
-  risk: { crisis: number; high: number };
-  intentBreakdown: { _id: string; count: number }[];
-  languageBreakdown: { _id: string; count: number }[];
-  latestFeedback: Feedback[];
-  recentRiskMessages: ChatMessage[];
-};
-
-type ConversationSummary = ChatSession & { user?: AppUser | null };
-type ConversationDetail = { session: ChatSession; user: AppUser | null; messages: ChatMessage[] };
+import {
+  loadLocalFeedback,
+  loadStoredSessions,
+  markLocalRiskReviewed,
+  messageNlp,
+  type LocalStoredSession
+} from "@/lib/local-chat-store";
+import type { ChatMessage, Feedback } from "@/types/models";
 
 const tabs = [
   { id: "overview", label: "Overview", icon: BarChart3 },
@@ -27,78 +20,66 @@ const tabs = [
 
 type TabId = (typeof tabs)[number]["id"];
 
+function breakdown(items: string[]) {
+  const counts = items.reduce<Record<string, number>>((acc, item) => {
+    acc[item] = (acc[item] || 0) + 1;
+    return acc;
+  }, {});
+
+  return Object.entries(counts)
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count);
+}
+
 export function AdminDashboard() {
-  const { getToken } = useAuth();
   const [activeTab, setActiveTab] = useState<TabId>("overview");
-  const [analytics, setAnalytics] = useState<Analytics | null>(null);
-  const [users, setUsers] = useState<AppUser[]>([]);
-  const [riskFlags, setRiskFlags] = useState<ChatMessage[]>([]);
-  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
-  const [conversationDetail, setConversationDetail] = useState<ConversationDetail | null>(null);
+  const [sessions, setSessions] = useState<LocalStoredSession[]>([]);
+  const [feedback, setFeedback] = useState<Feedback[]>([]);
+  const [conversationDetail, setConversationDetail] = useState<LocalStoredSession | null>(null);
   const [note, setNote] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
 
-  const stats = useMemo(
-    () => [
-      { label: "Users", value: analytics?.counts.users ?? 0 },
-      { label: "Sessions", value: analytics?.counts.sessions ?? 0 },
-      { label: "Messages", value: analytics?.counts.messages ?? 0 },
-      { label: "High/Crisis", value: (analytics?.risk.high ?? 0) + (analytics?.risk.crisis ?? 0) }
-    ],
-    [analytics]
-  );
-
-  async function loadAll() {
-    setLoading(true);
-    setError(null);
-    try {
-      const [analyticsPayload, usersPayload, riskPayload, conversationsPayload] = await Promise.all([
-        apiFetch<Analytics>("/api/admin/analytics", getToken),
-        apiFetch<{ users: AppUser[] }>("/api/admin/users", getToken),
-        apiFetch<{ riskFlags: ChatMessage[] }>("/api/admin/risk-flags", getToken),
-        apiFetch<{ conversations: ConversationSummary[] }>("/api/admin/conversations", getToken)
-      ]);
-      setAnalytics(analyticsPayload);
-      setUsers(usersPayload.users);
-      setRiskFlags(riskPayload.riskFlags);
-      setConversations(conversationsPayload.conversations);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load admin dashboard.");
-    } finally {
-      setLoading(false);
-    }
+  function loadAll() {
+    const storedSessions = loadStoredSessions();
+    setSessions(storedSessions);
+    setFeedback(loadLocalFeedback());
+    setConversationDetail((current) =>
+      current ? storedSessions.find((session) => session._id === current._id) || null : current
+    );
   }
 
   useEffect(() => {
     loadAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function updateUser(userId: string, update: { role?: UserRole; status?: UserStatus }) {
-    await apiFetch("/api/admin/users", getToken, {
-      method: "PATCH",
-      body: JSON.stringify({ userId, ...update })
-    });
-    await loadAll();
-  }
+  const allMessages = useMemo(() => sessions.flatMap((session) => session.messages), [sessions]);
+  const assistantMessages = useMemo(() => allMessages.filter((message) => message.role === "assistant"), [allMessages]);
+  const riskFlags = useMemo(
+    () =>
+      assistantMessages.filter((message) => {
+        const risk = message.nlp?.riskLevel;
+        return risk === "high" || risk === "crisis";
+      }),
+    [assistantMessages]
+  );
 
-  async function reviewRisk(messageId: string) {
-    await apiFetch("/api/admin/risk-flags", getToken, {
-      method: "PATCH",
-      body: JSON.stringify({ messageId, adminNote: note })
-    });
+  const stats = [
+    { label: "Users", value: 1 },
+    { label: "Sessions", value: sessions.length },
+    { label: "Messages", value: allMessages.length },
+    { label: "High/Crisis", value: riskFlags.length }
+  ];
+
+  const intentBreakdown = breakdown(
+    assistantMessages.map((message) => messageNlp(message)?.intent).filter(Boolean) as string[]
+  );
+  const languageBreakdown = breakdown(
+    assistantMessages.flatMap((message) => messageNlp(message)?.languageHits.map((hit) => hit.language) || [])
+  );
+
+  function reviewRisk(messageId: string) {
+    markLocalRiskReviewed(messageId, note);
     setNote("");
-    await loadAll();
-  }
-
-  async function openConversation(sessionId: string) {
-    try {
-      const payload = await apiFetch<ConversationDetail>(`/api/admin/conversations?sessionId=${sessionId}`, getToken);
-      setConversationDetail(payload);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load conversation.");
-    }
+    loadAll();
   }
 
   return (
@@ -107,9 +88,9 @@ export function AdminDashboard() {
         <div>
           <span className="eyebrow">Admin</span>
           <h1>Analytics and safety review</h1>
-          <p>Review usage, users, feedback, conversations, and high-risk messages.</p>
+          <p>Local demo dashboard. No login, Firebase Admin, or MongoDB is required.</p>
         </div>
-        <button className="secondary-button compact-button" onClick={loadAll} disabled={loading}>
+        <button className="secondary-button compact-button" onClick={loadAll}>
           <RefreshCw size={16} aria-hidden />
           Refresh
         </button>
@@ -132,8 +113,6 @@ export function AdminDashboard() {
         })}
       </div>
 
-      {error ? <p className="error-text">{error}</p> : null}
-
       {activeTab === "overview" ? (
         <div className="admin-grid">
           {stats.map((stat) => (
@@ -146,37 +125,49 @@ export function AdminDashboard() {
           <section className="admin-panel">
             <h2>Intent breakdown</h2>
             <div className="bar-list">
-              {analytics?.intentBreakdown.map((item) => (
-                <div key={item._id}>
-                  <span>{item._id.replaceAll("_", " ")}</span>
-                  <strong>{item.count}</strong>
-                </div>
-              ))}
+              {intentBreakdown.length ? (
+                intentBreakdown.map((item) => (
+                  <div key={item.label}>
+                    <span>{item.label.replaceAll("_", " ")}</span>
+                    <strong>{item.count}</strong>
+                  </div>
+                ))
+              ) : (
+                <p className="helper-text">No chat data yet.</p>
+              )}
             </div>
           </section>
 
           <section className="admin-panel">
             <h2>Language hits</h2>
             <div className="bar-list">
-              {analytics?.languageBreakdown.map((item) => (
-                <div key={item._id}>
-                  <span>{item._id}</span>
-                  <strong>{item.count}</strong>
-                </div>
-              ))}
+              {languageBreakdown.length ? (
+                languageBreakdown.map((item) => (
+                  <div key={item.label}>
+                    <span>{item.label}</span>
+                    <strong>{item.count}</strong>
+                  </div>
+                ))
+              ) : (
+                <p className="helper-text">No language matches yet.</p>
+              )}
             </div>
           </section>
 
           <section className="admin-panel wide">
             <h2>Latest feedback</h2>
             <div className="table-list">
-              {analytics?.latestFeedback.map((item) => (
-                <div key={item._id || item.createdAt}>
-                  <span>{item.rating}</span>
-                  <p>{item.comment || "No comment"}</p>
-                  <small>{new Date(item.createdAt).toLocaleString()}</small>
-                </div>
-              ))}
+              {feedback.length ? (
+                feedback.map((item) => (
+                  <div key={item._id || item.createdAt}>
+                    <span>{item.rating}</span>
+                    <p>{item.comment || "Saved locally"}</p>
+                    <small>{new Date(item.createdAt).toLocaleString()}</small>
+                  </div>
+                ))
+              ) : (
+                <p className="helper-text">No feedback yet.</p>
+              )}
             </div>
           </section>
         </div>
@@ -186,26 +177,30 @@ export function AdminDashboard() {
         <section className="admin-panel">
           <h2>Crisis-risk queue</h2>
           <div className="risk-list">
-            {riskFlags.map((message) => (
-              <article className="risk-item" key={message._id}>
-                <div className={`risk-pill ${message.nlp?.riskLevel || "high"}`}>
-                  <AlertTriangle size={16} aria-hidden />
-                  {message.nlp?.riskLevel}
-                </div>
-                <p>{message.content}</p>
-                <small>{new Date(message.createdAt).toLocaleString()}</small>
-                <textarea
-                  placeholder="Admin note"
-                  value={note}
-                  onChange={(event) => setNote(event.target.value)}
-                  rows={2}
-                />
-                <button className="secondary-button compact-button" onClick={() => reviewRisk(String(message._id))}>
-                  <CheckCircle2 size={16} aria-hidden />
-                  Mark reviewed
-                </button>
-              </article>
-            ))}
+            {riskFlags.length ? (
+              riskFlags.map((message) => (
+                <article className="risk-item" key={message._id}>
+                  <div className={`risk-pill ${message.nlp?.riskLevel || "high"}`}>
+                    <AlertTriangle size={16} aria-hidden />
+                    {message.nlp?.riskLevel}
+                  </div>
+                  <p>{message.content}</p>
+                  <small>{new Date(message.createdAt).toLocaleString()}</small>
+                  <textarea
+                    placeholder="Admin note"
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                    rows={2}
+                  />
+                  <button className="secondary-button compact-button" onClick={() => reviewRisk(String(message._id))}>
+                    <CheckCircle2 size={16} aria-hidden />
+                    Mark reviewed
+                  </button>
+                </article>
+              ))
+            ) : (
+              <p className="helper-text">No high-risk messages yet.</p>
+            )}
           </div>
         </section>
       ) : null}
@@ -213,31 +208,35 @@ export function AdminDashboard() {
       {activeTab === "conversations" ? (
         <div className="history-layout">
           <div className="session-list">
-            {conversations.map((conversation) => (
-              <button
-                className="session-row"
-                key={conversation._id}
-                onClick={() => openConversation(String(conversation._id))}
-              >
-                <span className={`risk-dot ${conversation.riskLevel as RiskLevel}`} />
-                <span>
-                  <strong>{conversation.title}</strong>
-                  <small>{conversation.user?.email || conversation.user?.phoneNumber || conversation.userId}</small>
-                </span>
-              </button>
-            ))}
+            {sessions.length ? (
+              sessions.map((conversation) => (
+                <button
+                  className="session-row"
+                  key={conversation._id}
+                  onClick={() => setConversationDetail(conversation)}
+                >
+                  <span className={`risk-dot ${conversation.riskLevel}`} />
+                  <span>
+                    <strong>{conversation.title}</strong>
+                    <small>{conversation.messageCount} messages</small>
+                  </span>
+                </button>
+              ))
+            ) : (
+              <div className="state-panel">No conversations yet.</div>
+            )}
           </div>
           <div className="history-detail">
             {conversationDetail ? (
               <>
                 <div className="detail-header">
                   <div>
-                    <h2>{conversationDetail.session.title}</h2>
-                    <p>{conversationDetail.user?.email || conversationDetail.user?.phoneNumber || "Unknown user"}</p>
+                    <h2>{conversationDetail.title}</h2>
+                    <p>{conversationDetail.messageCount} messages</p>
                   </div>
                 </div>
                 <div className="compact-transcript">
-                  {conversationDetail.messages.map((message) => (
+                  {conversationDetail.messages.map((message: ChatMessage) => (
                     <article className={`message ${message.role}`} key={message._id || message.createdAt}>
                       <div className="message-body">
                         <p>{message.content}</p>
@@ -264,25 +263,18 @@ export function AdminDashboard() {
         <section className="admin-panel">
           <h2>User management</h2>
           <div className="user-table">
-            {users.map((user) => (
-              <div className="user-row" key={user._id}>
-                <span>
-                  <strong>{user.displayName || user.email || user.phoneNumber || user.uid}</strong>
-                  <small>{user.email || user.phoneNumber || user.provider}</small>
-                </span>
-                <select value={user.role} onChange={(event) => updateUser(String(user._id), { role: event.target.value as UserRole })}>
-                  <option value="user">User</option>
-                  <option value="admin">Admin</option>
-                </select>
-                <select
-                  value={user.status}
-                  onChange={(event) => updateUser(String(user._id), { status: event.target.value as UserStatus })}
-                >
-                  <option value="active">Active</option>
-                  <option value="blocked">Blocked</option>
-                </select>
-              </div>
-            ))}
+            <div className="user-row">
+              <span>
+                <strong>Local Demo User</strong>
+                <small>No login required for final submission</small>
+              </span>
+              <select value="admin" disabled>
+                <option value="admin">Admin</option>
+              </select>
+              <select value="active" disabled>
+                <option value="active">Active</option>
+              </select>
+            </div>
           </div>
         </section>
       ) : null}

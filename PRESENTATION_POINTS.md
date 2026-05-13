@@ -15,8 +15,8 @@ Build a safe web chatbot that provides mental-health education, coping steps, cr
 ## Slide 4: Tech Stack
 
 - Next.js + TypeScript
-- Firebase Auth phone OTP
-- MongoDB Atlas
+- No-login final submission mode
+- Browser local storage
 - Vercel
 - Rule-based NLP
 
@@ -39,7 +39,7 @@ Build a safe web chatbot that provides mental-health education, coping steps, cr
 
 ## Slide 7: User Features
 
-- Login with phone OTP
+- Direct chatbot access
 - Chatbot support
 - Chat history
 - Safety resources
@@ -56,19 +56,18 @@ Build a safe web chatbot that provides mental-health education, coping steps, cr
 
 ## Slide 9: Database
 
-- users
-- chatSessions
-- messages
-- feedback
-- adminAuditLogs
+- local chat sessions
+- local messages
+- local feedback
+- local risk queue
 
 ## Slide 10: Demo Flow
 
-1. Login.
+1. Open the chatbot.
 2. Ask an anxiety or stress question.
 3. Show NLP tags and doctor type.
 4. Ask a crisis-style test message.
-5. Show emergency guidance and admin risk queue.
+5. Show emergency guidance, history, and admin risk queue.
 
 ## Slide 11: Limitations
 

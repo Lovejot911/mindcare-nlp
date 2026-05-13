@@ -1,10 +1,10 @@
 import { ChatInterface } from "@/components/ChatInterface";
 import { Protected } from "@/components/Protected";
 
-export default function ChatPage() {
+export default function ChatPage({ searchParams }: { searchParams?: { sessionId?: string } }) {
   return (
     <Protected>
-      <ChatInterface />
+      <ChatInterface initialSessionId={searchParams?.sessionId} />
     </Protected>
   );
 }

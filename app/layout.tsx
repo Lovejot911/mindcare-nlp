@@ -5,7 +5,7 @@ import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
   title: "MindCare NLP",
-  description: "Mental-health chatbot demo using Next.js, Firebase Auth, MongoDB, and rule-based NLP."
+  description: "Mental-health chatbot demo using Next.js and rule-based NLP."
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

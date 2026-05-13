@@ -3,29 +3,25 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CalendarDays, MessageCircle, ShieldAlert } from "lucide-react";
-import { useAuth } from "@/components/AuthProvider";
-import { apiFetch } from "@/lib/client-api";
+import { getStoredSession, loadStoredSessions, type LocalStoredSession } from "@/lib/local-chat-store";
 import type { ChatMessage, ChatSession } from "@/types/models";
 
-type SessionsResponse = { sessions: ChatSession[] };
 type SessionResponse = { session: ChatSession; messages: ChatMessage[] };
 
 export function HistoryView() {
-  const { getToken } = useAuth();
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [selected, setSelected] = useState<SessionResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    apiFetch<SessionsResponse>("/api/sessions", getToken)
-      .then((payload) => setSessions(payload.sessions))
-      .catch((err: Error) => setError(err.message));
-  }, [getToken]);
+    setSessions(loadStoredSessions());
+  }, []);
 
-  async function loadSession(sessionId: string) {
+  function loadSession(sessionId: string) {
     try {
-      const payload = await apiFetch<SessionResponse>(`/api/sessions?sessionId=${sessionId}`, getToken);
-      setSelected(payload);
+      const stored = getStoredSession(sessionId) as LocalStoredSession | null;
+      if (!stored) throw new Error("Session was not found on this browser.");
+      setSelected({ session: stored, messages: stored.messages });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load session.");
     }
@@ -36,7 +32,7 @@ export function HistoryView() {
       <header className="page-header">
         <span className="eyebrow">History</span>
         <h1>Your saved chat sessions</h1>
-        <p>Sessions are stored in MongoDB after login.</p>
+        <p>Sessions are saved in this browser for the final demo.</p>
       </header>
 
       {error ? <p className="error-text">{error}</p> : null}

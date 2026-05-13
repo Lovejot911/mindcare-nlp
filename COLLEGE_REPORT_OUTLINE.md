@@ -2,11 +2,11 @@
 
 ## Title
 
-MindCare NLP: A Rule-Based Mental-Health Support Chatbot Using Next.js, Firebase Auth, MongoDB, and Indian-Language Keyword Detection
+MindCare NLP: A Rule-Based Mental-Health Support Chatbot Using Next.js and Indian-Language Keyword Detection
 
 ## Abstract
 
-MindCare NLP is a web-based chatbot demo that provides mental-health education, coping steps, doctor-type guidance, and crisis escalation. The system avoids diagnosis and prescription. It uses Firebase Auth for phone OTP login, MongoDB Atlas for data storage, and a rule-based NLP engine for intent, sentiment, symptom, and risk detection.
+MindCare NLP is a web-based chatbot demo that provides mental-health education, coping steps, doctor-type guidance, and crisis escalation. The system avoids diagnosis and prescription. The final submission version runs without login and uses browser local storage for demo chat history, feedback, and admin analytics.
 
 ## Problem Statement
 
@@ -15,8 +15,8 @@ Students may experience stress, anxiety, sleep issues, panic, and low mood but m
 ## Objectives
 
 - Build a deployable mental-health support chatbot.
-- Support phone OTP login.
-- Store sessions and messages securely in MongoDB.
+- Run without login for final deployment.
+- Store demo sessions and messages in browser local storage.
 - Detect common mental-health intents using NLP rules.
 - Support keyword detection across Indian scheduled languages.
 - Provide admin monitoring for safety review.
@@ -28,9 +28,9 @@ The project is a college demonstration. It does not diagnose, prescribe medicine
 ## System Architecture
 
 - Frontend: Next.js App Router with TypeScript
-- Authentication: Firebase Auth
+- Authentication: No-login final submission mode
 - Backend: Next.js API route handlers
-- Database: MongoDB Atlas
+- Database: Browser local storage for demo data
 - NLP: Tokenization, phrase matching, intent scoring, sentiment/risk scoring, crisis phrase detection
 - Admin: Analytics, users, conversations, feedback, risk queue
 
@@ -57,10 +57,10 @@ The project is a college demonstration. It does not diagnose, prescribe medicine
 - All 22 scheduled language phrase-pack tests
 - Crisis escalation tests
 - Prescription-safety tests
-- Firebase login tests
-- MongoDB persistence tests
-- Admin access tests
-- Vercel environment-variable deployment tests
+- No-login route tests
+- Local storage history tests
+- Admin demo dashboard tests
+- Vercel deployment tests
 
 ## Limitations
 

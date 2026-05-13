@@ -9,13 +9,14 @@ import { useAuth } from "@/components/AuthProvider";
 const baseNav = [
   { href: "/chat", label: "Chat", icon: MessageCircle },
   { href: "/history", label: "History", icon: History },
-  { href: "/resources", label: "Resources", icon: BookOpen }
+  { href: "/resources", label: "Resources", icon: BookOpen },
+  { href: "/admin", label: "Admin", icon: BarChart3 }
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { session, profile, logout } = useAuth();
-  const nav = profile?.role === "admin" ? [...baseNav, { href: "/admin", label: "Admin", icon: BarChart3 }] : baseNav;
+  const nav = baseNav;
 
   return (
     <div className="app-frame">
@@ -53,7 +54,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               <LogOut size={18} aria-hidden />
             </button>
           </div>
-        ) : null}
+        ) : (
+          <div className="account-box">
+            <div>
+              <strong>Final demo</strong>
+              <small>No login required</small>
+            </div>
+          </div>
+        )}
       </aside>
 
       <main className="main-surface">{children}</main>

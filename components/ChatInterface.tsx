@@ -1,23 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { AlertTriangle, Bot, HeartHandshake, Send, Stethoscope, UserRound } from "lucide-react";
-import { useAuth } from "@/components/AuthProvider";
-import { apiFetch } from "@/lib/client-api";
-import type { ChatMessage, ChatSession, NlpResult } from "@/types/models";
-
-type ChatResponse = {
-  session: ChatSession;
-  userMessage: ChatMessage;
-  assistantMessage: ChatMessage;
-  nlp: NlpResult;
-};
-
-type SessionResponse = {
-  session: ChatSession;
-  messages: ChatMessage[];
-};
+import { getStoredSession, saveLocalFeedback, sendLocalMessage } from "@/lib/local-chat-store";
+import type { ChatMessage, ChatSession } from "@/types/models";
 
 const starterPrompts = [
   "I feel anxious before exams",
@@ -26,10 +12,7 @@ const starterPrompts = [
   "Which doctor should I talk to?"
 ];
 
-export function ChatInterface() {
-  const searchParams = useSearchParams();
-  const initialSessionId = searchParams.get("sessionId");
-  const { getToken } = useAuth();
+export function ChatInterface({ initialSessionId }: { initialSessionId?: string }) {
   const [session, setSession] = useState<ChatSession | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -47,13 +30,12 @@ export function ChatInterface() {
 
   useEffect(() => {
     if (!initialSessionId) return;
-    apiFetch<SessionResponse>(`/api/sessions?sessionId=${initialSessionId}`, getToken)
-      .then((payload) => {
-        setSession(payload.session);
-        setMessages(payload.messages);
-      })
-      .catch((err: Error) => setError(err.message));
-  }, [getToken, initialSessionId]);
+    const stored = getStoredSession(initialSessionId);
+    if (stored) {
+      setSession(stored);
+      setMessages(stored.messages);
+    }
+  }, [initialSessionId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -69,10 +51,7 @@ export function ChatInterface() {
     setInput("");
 
     try {
-      const payload = await apiFetch<ChatResponse>("/api/chat", getToken, {
-        method: "POST",
-        body: JSON.stringify({ message, sessionId: session?._id })
-      });
+      const payload = sendLocalMessage(session?._id, message);
       setSession(payload.session);
       setMessages((current) => [...current, payload.userMessage, payload.assistantMessage]);
     } catch (err) {
@@ -84,14 +63,7 @@ export function ChatInterface() {
   }
 
   async function sendFeedback(message: ChatMessage, rating: "helpful" | "not_helpful" | "unsafe") {
-    try {
-      await apiFetch("/api/feedback", getToken, {
-        method: "POST",
-        body: JSON.stringify({ messageId: message._id, sessionId: session?._id, rating })
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send feedback.");
-    }
+    saveLocalFeedback({ messageId: message._id, sessionId: session?._id, rating });
   }
 
   return (

@@ -1,5 +1,5 @@
-import { LoginPanel } from "@/components/LoginPanel";
+import { redirect } from "next/navigation";
 
 export default function LoginPage() {
-  return <LoginPanel />;
+  redirect("/chat");
 }
