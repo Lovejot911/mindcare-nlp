@@ -37,7 +37,7 @@ function decodeUnverifiedJwt(token: string): AuthClaims {
     phoneNumber: typeof decoded.phone_number === "string" ? decoded.phone_number : null,
     displayName: typeof decoded.name === "string" ? decoded.name : "Demo Student",
     photoURL: typeof decoded.picture === "string" ? decoded.picture : null,
-    provider: typeof decoded.provider === "string" && decoded.provider === "demo" ? "demo" : "unknown"
+    provider: "unknown"
   };
 }
 
@@ -83,13 +83,22 @@ export function isAdminEmail(email?: string | null) {
   return allowed.includes(email.toLowerCase());
 }
 
+export function isAdminPhone(phoneNumber?: string | null) {
+  if (!phoneNumber) return false;
+  const allowed = (process.env.ADMIN_PHONE_NUMBERS || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  return allowed.includes(phoneNumber);
+}
+
 export async function findOrCreateUser(claims: AuthClaims, inviteCode?: string): Promise<AppUser> {
   const db = await getDb();
   const now = nowIso();
   const inviteMatches = Boolean(process.env.ADMIN_INVITE_CODE && inviteCode === process.env.ADMIN_INVITE_CODE);
-  const envAdmin = isAdminEmail(claims.email);
+  const envAdmin = isAdminEmail(claims.email) || isAdminPhone(claims.phoneNumber);
   const existing = await db.collection<AppUser>("users").findOne({ uid: claims.uid });
-  const provider = claims.provider || (claims.phoneNumber ? "phone" : claims.email ? "google" : "unknown");
+  const provider = claims.provider || (claims.phoneNumber ? "phone" : "unknown");
 
   if (!existing) {
     const user: Omit<AppUser, "_id"> = {

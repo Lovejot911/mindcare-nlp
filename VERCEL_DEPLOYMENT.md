@@ -34,6 +34,7 @@ FIREBASE_PROJECT_ID=
 FIREBASE_CLIENT_EMAIL=
 FIREBASE_PRIVATE_KEY=
 ADMIN_EMAILS=your-email@example.com
+ADMIN_PHONE_NUMBERS=+91XXXXXXXXXX
 ADMIN_INVITE_CODE=choose-a-private-code
 ALLOW_UNVERIFIED_FIREBASE_TOKENS=false
 ```
@@ -47,7 +48,7 @@ In Firebase Console:
 1. Go to Authentication.
 2. Open Settings.
 3. Add your Vercel domain to Authorized domains.
-4. Enable Google and Phone sign-in.
+4. Enable Phone sign-in.
 
 ## 5. Configure MongoDB Atlas Network Access
 

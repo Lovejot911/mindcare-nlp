@@ -6,7 +6,7 @@ MindCare NLP: A Rule-Based Mental-Health Support Chatbot Using Next.js, Firebase
 
 ## Abstract
 
-MindCare NLP is a web-based chatbot demo that provides mental-health education, coping steps, doctor-type guidance, and crisis escalation. The system avoids diagnosis and prescription. It uses Firebase Auth for Google and mobile OTP login, MongoDB Atlas for data storage, and a rule-based NLP engine for intent, sentiment, symptom, and risk detection.
+MindCare NLP is a web-based chatbot demo that provides mental-health education, coping steps, doctor-type guidance, and crisis escalation. The system avoids diagnosis and prescription. It uses Firebase Auth for phone OTP login, MongoDB Atlas for data storage, and a rule-based NLP engine for intent, sentiment, symptom, and risk detection.
 
 ## Problem Statement
 
@@ -15,7 +15,7 @@ Students may experience stress, anxiety, sleep issues, panic, and low mood but m
 ## Objectives
 
 - Build a deployable mental-health support chatbot.
-- Support Google and phone OTP login.
+- Support phone OTP login.
 - Store sessions and messages securely in MongoDB.
 - Detect common mental-health intents using NLP rules.
 - Support keyword detection across Indian scheduled languages.

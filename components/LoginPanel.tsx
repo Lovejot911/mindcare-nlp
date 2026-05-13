@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, LogIn, MessageSquareText, Phone, ShieldAlert } from "lucide-react";
+import { LogIn, Phone, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 
 export function LoginPanel() {
@@ -11,10 +11,8 @@ export function LoginPanel() {
     error,
     loading,
     hasFirebaseConfig,
-    signInWithGoogle,
     sendPhoneOtp,
-    confirmPhoneOtp,
-    signInDemo
+    confirmPhoneOtp
   } = useAuth();
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
@@ -49,10 +47,10 @@ export function LoginPanel() {
 
       <div className="login-panel">
         <div className="panel-heading">
-          <LogIn size={20} aria-hidden />
+            <LogIn size={20} aria-hidden />
           <div>
-            <h2>Login</h2>
-            <p>Google, mobile OTP, or demo mode</p>
+            <h2>Phone OTP login</h2>
+            <p>Firebase mobile verification only</p>
           </div>
         </div>
 
@@ -66,16 +64,10 @@ export function LoginPanel() {
           />
         </label>
 
-        <button
-          className="primary-button"
-          disabled={loading || !hasFirebaseConfig}
-          onClick={() => run(() => signInWithGoogle(inviteCode || undefined))}
-        >
-          <KeyRound size={18} aria-hidden />
-          Continue with Google
-        </button>
-
-        <div className="divider">Mobile OTP</div>
+        <div className="notice compact-notice">
+          <Phone size={18} aria-hidden />
+          <span>Use an Indian mobile number in +91 format. Firebase SMS quota applies to real OTP messages.</span>
+        </div>
 
         <label className="field">
           <span>Phone number</span>
@@ -118,18 +110,9 @@ export function LoginPanel() {
           </>
         ) : null}
 
-        <button
-          className="ghost-button"
-          disabled={loading}
-          onClick={() => run(() => signInDemo(inviteCode || undefined))}
-        >
-          <MessageSquareText size={18} aria-hidden />
-          Demo login
-        </button>
-
         {!hasFirebaseConfig ? (
           <p className="helper-text">
-            Firebase client variables are empty. Demo login can be used locally when MongoDB is configured.
+            Firebase client variables are empty. Add them before phone OTP can send messages.
           </p>
         ) : null}
         {error || localError ? <p className="error-text">{localError || error}</p> : null}

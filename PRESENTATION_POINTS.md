@@ -15,7 +15,7 @@ Build a safe web chatbot that provides mental-health education, coping steps, cr
 ## Slide 4: Tech Stack
 
 - Next.js + TypeScript
-- Firebase Auth
+- Firebase Auth phone OTP
 - MongoDB Atlas
 - Vercel
 - Rule-based NLP
@@ -39,7 +39,7 @@ Build a safe web chatbot that provides mental-health education, coping steps, cr
 
 ## Slide 7: User Features
 
-- Login with Google or phone OTP
+- Login with phone OTP
 - Chatbot support
 - Chat history
 - Safety resources

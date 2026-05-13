@@ -4,7 +4,7 @@ MindCare NLP is a deployable college-demo mental-health support app built with N
 
 It provides:
 
-- Google login and mobile OTP through Firebase Auth
+- Phone-only mobile OTP login through Firebase Auth
 - MongoDB-backed user profiles, sessions, messages, feedback, admin logs, and analytics
 - A rule-based NLP engine for anxiety, depression, stress, panic, sleep, symptoms, doctor-type guidance, self-care, and crisis detection
 - Keyword/phrase detection for all 22 scheduled Indian languages, plus English/Hinglish terms
@@ -36,7 +36,7 @@ Important safety boundary: this app does not diagnose, prescribe medicine, or re
 1. Install Node.js 20 or newer.
 2. Copy `.env.example` to `.env.local`.
 3. Create a free MongoDB Atlas database and paste your connection string into `MONGODB_URI`.
-4. Create a Firebase project, enable Google sign-in and Phone sign-in, then paste the web app config into the `NEXT_PUBLIC_FIREBASE_*` values.
+4. Create a Firebase project, enable Phone sign-in, then paste the web app config into the `NEXT_PUBLIC_FIREBASE_*` values.
 5. In Firebase service accounts, generate an Admin SDK private key and paste the values into `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY`.
 6. Add your admin email to `ADMIN_EMAILS`.
 7. Run:
@@ -48,14 +48,14 @@ npm run dev
 
 Open `http://localhost:3000`.
 
-## Firebase Phone OTP Demo Numbers
+## Firebase Phone OTP
 
 For college demos, use Firebase Console:
 
 1. Go to Authentication.
 2. Open Sign-in method.
 3. Enable Phone.
-4. Add test phone numbers and fixed OTP codes.
+4. Add test phone numbers and fixed OTP codes if you want to save real SMS quota during demos.
 
 Firebase test numbers are configured in Firebase, not in this codebase.
 
@@ -64,6 +64,7 @@ Firebase test numbers are configured in Firebase, not in this codebase.
 An account becomes admin if any of these match:
 
 - Its email is listed in `ADMIN_EMAILS`
+- Its phone number is listed in `ADMIN_PHONE_NUMBERS`
 - A current admin changes its role in `/admin`
 - The user enters `ADMIN_INVITE_CODE` during login
 
@@ -109,6 +110,5 @@ Technical references:
 
 - Next.js Route Handlers: https://nextjs.org/docs/app/building-your-application/routing/route-handlers
 - Vercel environment variables: https://vercel.com/docs/environment-variables
-- Firebase Google auth: https://firebase.google.com/docs/auth/web/google-signin
 - Firebase phone auth: https://firebase.google.com/docs/auth/web/phone-auth
 - MongoDB Node.js driver: https://www.mongodb.com/docs/drivers/node/current/reference/quick-reference/

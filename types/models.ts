@@ -33,7 +33,7 @@ export interface AppUser {
   photoURL?: string | null;
   role: UserRole;
   status: UserStatus;
-  provider: "google" | "phone" | "demo" | "unknown";
+  provider: "phone" | "unknown";
   createdAt: string;
   updatedAt: string;
   lastLoginAt: string;
